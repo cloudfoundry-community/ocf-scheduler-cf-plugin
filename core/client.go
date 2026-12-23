@@ -27,9 +27,10 @@ var Client *Driver
 // instead of hanging the command.
 var httpClient = &http.Client{Timeout: 20 * time.Second}
 
-func NewDriver(baseURL string, token string) (*Driver, error) {
-	// TODO: figure out how to make this configurable
-	http.DefaultTransport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+// NewDriver builds a client for the scheduler at baseURL, whose certificate it
+// verifies unless skipSSLValidation is set.
+func NewDriver(baseURL string, token string, skipSSLValidation bool) (*Driver, error) {
+	http.DefaultTransport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: skipSSLValidation}
 
 	raw, err := hype.New(baseURL)
 	if err != nil {

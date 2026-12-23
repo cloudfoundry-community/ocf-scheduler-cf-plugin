@@ -17,7 +17,7 @@ func serve(t *testing.T, status int, body string) *core.Driver {
 		w.Write([]byte(body))
 	}))
 	t.Cleanup(server.Close)
-	driver, err := core.NewDriver(server.URL, "Bearer token")
+	driver, err := core.NewDriver(server.URL, "Bearer token", false)
 	if err != nil {
 		t.Fatal(err)
 	}
