@@ -23,7 +23,8 @@ var _ = Describe("Scheduler Jobs", func() {
 	})
 
 	AfterEach(func() {
-		Expect(cf.Cf("delete-job", jobName).Wait(time.Second * 10)).To(Exit(0))
+		// This fails after the test that deletes the job itself.
+		cf.Cf("delete-job", jobName).Wait(time.Second * 10)
 	})
 
 	Describe("create-job", func() {

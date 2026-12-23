@@ -23,7 +23,8 @@ var _ = Describe("Scheduler Calls", func() {
 	})
 
 	AfterEach(func() {
-		Expect(cf.Cf("delete-call", callName).Wait(time.Second * 10)).To(Exit(0))
+		// This fails after the test that deletes the call itself.
+		cf.Cf("delete-call", callName).Wait(time.Second * 10)
 	})
 
 	Describe("create-call", func() {
