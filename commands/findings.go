@@ -6,22 +6,56 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode"
 
 	scheduler "github.com/cloudfoundry-community/ocf-scheduler/core"
 
 	"github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/client"
 )
 
-// renderFindings prints errors, with a caret under the offending value when
-// the scheduler located it.
+// renderFindings prints the errors, and the expression once with a caret under
+// every value the scheduler located.
 func renderFindings(w io.Writer, expression string, findings []scheduler.Finding) {
-	for _, f := range findings {
-		fmt.Fprintln(w, f.Message)
-		if f.Offset != nil && *f.Offset <= len(expression) {
-			fmt.Fprintln(w, "  "+expression)
-			fmt.Fprintln(w, "  "+strings.Repeat(" ", *f.Offset)+strings.Repeat("^", max(1, len(f.Value))))
+	marked := make([]bool, len(expression)+1) // one more for something missing at the end
+	last := -1                                // the last located finding; the expression follows it
+	for i, f := range findings {
+		if f.Offset == nil || *f.Offset < 0 || *f.Offset > len(expression) {
+			continue
+		}
+		last = i
+		for at := *f.Offset; at < min(*f.Offset+max(1, len(f.Value)), len(marked)); at++ {
+			marked[at] = true
 		}
 	}
+	for i, f := range findings {
+		fmt.Fprintln(w, f.Message)
+		if i == last {
+			fmt.Fprintln(w, "  "+strings.Map(oneSpace, expression))
+			fmt.Fprintln(w, "  "+carets(expression, marked))
+		}
+	}
+}
+
+// oneSpace turns a tab or newline, which also separates fields, into one column.
+func oneSpace(r rune) rune {
+	if unicode.IsSpace(r) {
+		return ' '
+	}
+	return r
+}
+
+// carets returns the line that goes under expression. Offsets count bytes; the
+// line has one column for each character.
+func carets(expression string, marked []bool) string {
+	var b strings.Builder
+	for at := range expression + " " {
+		if marked[at] {
+			b.WriteByte('^')
+		} else {
+			b.WriteByte(' ')
+		}
+	}
+	return strings.TrimRight(b.String(), " ")
 }
 
 // printRejection shows why the scheduler refused a schedule.
