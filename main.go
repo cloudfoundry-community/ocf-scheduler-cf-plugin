@@ -257,7 +257,14 @@ func (c *OCFScheduler) Run(cliConnection plugin.CliConnection, args []string) {
 		return
 	}
 
-	client, err := core.NewDriver(scheduler, token)
+	// Follow what the user chose with cf api or cf login.
+	skipSSLValidation, err := cliConnection.IsSSLDisabled()
+	if err != nil {
+		fmt.Println("Could not tell whether to verify the certificate of the Scheduler API.")
+		return
+	}
+
+	client, err := core.NewDriver(scheduler, token, skipSSLValidation)
 	if err != nil {
 		fmt.Println("Could not create a Scheduler API client.")
 		return
