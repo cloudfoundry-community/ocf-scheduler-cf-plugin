@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -35,12 +36,12 @@ func CallHistory(services *core.Services, args []string) {
 
 	if len(args) != 2 {
 		fmt.Println("cf call-history [OPTIONS] CALL-NAME")
-		return
+		os.Exit(1)
 	}
 
 	if err := callHistory(services, filterOutput, args); err != nil {
 		fmt.Println("Error:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("OK")
@@ -64,7 +65,10 @@ func callHistory(services *core.Services, filterOutput string, args []string) er
 		return err
 	}
 
-	executions, _ := client.ListCallExecutions(services.Client, call)
+	executions, err := client.ListCallExecutions(services.Client, call)
+	if err != nil {
+		return fmt.Errorf("Could not get the history of call %s: %w", name, err)
+	}
 	totalCount := len(executions)
 	var manualCount, scheduledCount int
 

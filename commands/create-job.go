@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/pflag"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -54,28 +55,28 @@ func CreateJob(services *core.Services, args []string) {
 	diskInMb, err := quotaInMb(diskQuota)
 	if err != nil {
 		fmt.Println("Error: Couldn't parse disk limit:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	memoryInMb, err := quotaInMb(memoryQuota)
 	if err != nil {
 		fmt.Println("Error: Couldn't parse memory limit:", err.Error())
-		return
+		os.Exit(1)
 	}
 	logRateInBps, err := quotaInBps(logRateQuota)
 	if err != nil {
 		fmt.Println("Error: Couldn't parse log rate limit:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	if len(args) != 4 {
 		fmt.Println("cf create-job [OPTIONS] APP-NAME JOB-NAME COMMAND")
-		return
+		os.Exit(1)
 	}
 
 	if err := createJob(services, args[1], args[2], args[3], diskInMb, memoryInMb, logRateInBps); err != nil {
 		fmt.Println("Error: " + err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("OK")

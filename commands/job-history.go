@@ -3,6 +3,7 @@ package commands
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -36,12 +37,12 @@ func JobHistory(services *core.Services, args []string) {
 	if len(args) != 2 {
 		fmt.Println("cf job-history [OPTIONS] JOB-NAME")
 		pflag.Usage()
-		return
+		os.Exit(1)
 	}
 
 	if err := jobHistory(services, filterOutput, args); err != nil {
 		fmt.Println("Error:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("OK")
@@ -65,7 +66,10 @@ func jobHistory(services *core.Services, filterOutput string, args []string) err
 		return err
 	}
 
-	executions, _ := client.ListJobExecutions(services.Client, job)
+	executions, err := client.ListJobExecutions(services.Client, job)
+	if err != nil {
+		return fmt.Errorf("Could not get the history of job %s: %w", name, err)
+	}
 	totalCount := len(executions)
 	var manualCount, scheduledCount int
 

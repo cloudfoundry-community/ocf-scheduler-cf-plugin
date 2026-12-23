@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -19,19 +20,19 @@ func ScheduleJob(services *core.Services, args []string) {
 	args = flags.Args()
 	if len(args) != 3 {
 		fmt.Println("cf schedule-job [OPTIONS] JOB-NAME CRON-EXPRESSION")
-		return
+		os.Exit(1)
 	}
 
 	timezone = strings.TrimSpace(timezone)
 	if strings.Contains(timezone, " ") {
 		fmt.Println("no spaces allowed in the timezone")
-		return
+		os.Exit(1)
 	}
 
 	space, err := core.MySpace(services)
 	if err != nil {
 		fmt.Println("Could not get current space.")
-		return
+		os.Exit(1)
 	}
 
 	name := args[1]
@@ -43,14 +44,14 @@ func ScheduleJob(services *core.Services, args []string) {
 	job, err := client.JobNamed(services.Client, space, name)
 	if err != nil {
 		fmt.Printf("Could not find job named %s in space %s.\n", name, space.Name)
-		return
+		os.Exit(1)
 	}
 
 	schedule, err := client.ScheduleJob(services.Client, job, cronExpression)
 	if err != nil {
 		fmt.Printf("Could not schedule job %s with the expression %s.\n", name, cronExpression)
 		printRejection(err, cronExpression)
-		return
+		os.Exit(1)
 	}
 
 	core.

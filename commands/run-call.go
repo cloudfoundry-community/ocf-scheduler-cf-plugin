@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/client"
 	"github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/core"
@@ -11,12 +12,12 @@ import (
 func RunCall(services *core.Services, args []string) {
 	if len(args) != 2 {
 		fmt.Println("cf run-call CALL-NAME")
-		return
+		os.Exit(1)
 	}
 
 	if err := runCall(services, args); err != nil {
 		fmt.Println("Error:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("OK")
