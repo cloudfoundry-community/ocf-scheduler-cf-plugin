@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/ess/hype"
 )
@@ -30,13 +31,34 @@ var Client *Driver
 // instead of hanging the command.
 var httpClient = &http.Client{Timeout: 20 * time.Second}
 
+var errRedirectToHTTP = errors.New("refused a redirect from https to http")
+
 // stderr is where the user sees why a request failed. Tests replace it.
 var stderr io.Writer = os.Stderr
+
+// transport carries every request. hype offers no other way to configure its
+// client than http.DefaultTransport.
+var transport = http.DefaultTransport.(*http.Transport)
+
+// httpsStays refuses to follow a redirect from https to http, which would send
+// the user's token without encryption.
+type httpsStays struct{}
+
+func (httpsStays) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.Scheme != "https" && req.Response != nil && req.Response.Request.URL.Scheme == "https" {
+		if req.Body != nil {
+			req.Body.Close()
+		}
+		return nil, errRedirectToHTTP
+	}
+	return transport.RoundTrip(req)
+}
 
 // NewDriver builds a client for the scheduler at baseURL, whose certificate it
 // verifies unless skipSSLValidation is set.
 func NewDriver(baseURL string, token string, skipSSLValidation bool) (*Driver, error) {
-	http.DefaultTransport.(*http.Transport).TLSClientConfig = &tls.Config{InsecureSkipVerify: skipSSLValidation}
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: skipSSLValidation}
+	http.DefaultTransport = httpsStays{}
 
 	raw, err := hype.New(baseURL)
 	if err != nil {
@@ -56,13 +78,24 @@ func NewDriver(baseURL string, token string, skipSSLValidation bool) (*Driver, e
 	return d, nil
 }
 
-// explain tells the user when a certificate stopped a request. Many commands
-// answer any error with "Could not find" or "Could not get".
+// explain tells the user when a request was stopped to protect the token. Many
+// commands answer any error with "Could not find" or "Could not get".
 func explain(err error) {
 	var refused *tls.CertificateVerificationError
 	if errors.As(err, &refused) {
+		// The reason can quote the server's certificate, and the commands
+		// print it too: keep control characters off the terminal.
+		refused.Err = errors.New(strings.Map(func(r rune) rune {
+			if unicode.IsPrint(r) {
+				return r
+			}
+			return '?'
+		}, refused.Err.Error()))
 		fmt.Fprintf(stderr, "The certificate of the Scheduler API could not be verified: %v\n"+
-			"If a private CA signed it, this machine has to trust that CA. To skip the check, use cf api or cf login with --skip-ssl-validation.\n", refused.Err)
+			"If a private CA signed it, this machine has to trust that CA. For testing only, cf api or cf login with --skip-ssl-validation turns the check off; someone on the network can then take your password and token.\n", refused.Err)
+	}
+	if errors.Is(err, errRedirectToHTTP) {
+		fmt.Fprintln(stderr, "The Scheduler API redirected from https to http. The plugin did not follow, because your token would be sent without encryption.")
 	}
 }
 
