@@ -66,8 +66,14 @@ func TestDriverVerifiesTheCertificate(t *testing.T) {
 	server.StartTLS()
 	defer server.Close()
 
+	var explained strings.Builder
+	saved := stderr
+	stderr = &explained
+	defer func() { stderr = saved }()
+
 	for _, skip := range []bool{false, true} {
 		reached = 0
+		explained.Reset()
 		driver, err := NewDriver(server.URL, "Bearer token", skip)
 		if err != nil {
 			t.Fatal(err)
@@ -81,6 +87,11 @@ func TestDriverVerifiesTheCertificate(t *testing.T) {
 			if !skip && (err == nil || !strings.Contains(err.Error(), "certificate")) {
 				t.Errorf("a self-signed scheduler gave %v, want a certificate error", err)
 			}
+		}
+		// The commands replace the error with their own, so the reason has to
+		// reach the user on its own.
+		if got := strings.Contains(explained.String(), "could not be verified") && strings.Contains(explained.String(), "--skip-ssl-validation"); got == skip {
+			t.Errorf("skipping %v explained %q", skip, explained.String())
 		}
 		if want := map[bool]int{false: 0, true: 2}[skip]; reached != want {
 			t.Errorf("skipping %v: %d requests arrived, want %d", skip, reached, want)
