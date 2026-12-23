@@ -2,6 +2,8 @@
 
 The OCF Scheduler uses `cron expression` notation for all schedules. Expressions are parsed by the [go-cron](https://github.com/netresearch/go-cron) library, which supports standard cron syntax, optional seconds and year fields, extended day-of-month/day-of-week syntax, descriptor shortcuts, and timezone prefixes.
 
+This page describes the current scheduler, and an older one can differ. To see how your scheduler reads an expression, and when it runs next, use `cf validate-schedule "EXPRESSION"`.
+
 ## Standard Cron Fields
 
 By default an expression has 5 fields:
@@ -70,6 +72,21 @@ Operators can be used within any field to define schedules beyond a single fixed
 0 12 * * THU#L         Noon on the last Thursday of every month
 ```
 
+### Spreading runs with `H`
+
+`H` lets the scheduler pick the value, so that jobs with the same expression do not all start at once. The value comes from the job or call: it stays the same from run to run, and another job usually gets another value.
+
+| Syntax | Meaning | Example |
+|---|---|---|
+| `H` | One value from the field's range | `H * * * *` — once an hour, at a picked minute |
+| `H(N-M)` | One value from N to M | `H H(1-5) * * *` — once a day, between 1:00 and 5:59 AM |
+| `H/S` | Every S units from a picked start | `H/15 * * * *` — every 15 minutes, for example at 4, 19, 34, 49 |
+| `H(N-M)/S` | The same, from N to M | `H(0-29)/10 * * * *` — 3 times in the first half of every hour |
+
+`H/1` runs at every value, like `*`; use `H` alone for a single value. `H` must be a capital letter, its range takes numbers and not names, and it does not work in the year field. In the day-of-month field, `H` can pick 29, 30, or 31, and the job then skips the shorter months; use `H(1-28)` to run every month.
+
+`cf validate-schedule job JOB-NAME "EXPRESSION"` shows the values that a job would get.
+
 ## Extended Day-of-Month Syntax
 
 Extended operators are available in the day-of-month field for expressing relative and weekday-aware dates.
@@ -93,6 +110,7 @@ Extended operators are available in the day-of-week field for expressing specifi
 | `?` | Same as `*` (wildcard) | `0 0 1 * ?` — midnight on the 1st of every month |
 | `DOW#N` | Nth occurrence of a weekday in the month (N: 1-5) | `FRI#3` — 3rd Friday |
 | `DOW#L` | Last occurrence of a weekday in the month | `FRI#L` — last Friday |
+| `DOWL` | Same as `DOW#L` | `5L` or `FRIL` — last Friday |
 
 These can be combined with commas and standard values: `MON,FRI#3,SUN#L` means every Monday, the 3rd Friday, and the last Sunday.
 
@@ -110,8 +128,15 @@ Predefined schedules can be specified with an `@` prefix instead of writing out 
 | `@midnight` | `0 0 * * *` | Same as `@daily` |
 | `@hourly` | `0 * * * *` | Start of every hour |
 | `@every <duration>` | N/A | Fixed interval (e.g. `@every 1h30m`, `@every 5m`, `@every 30s`) |
+| `@every_aligned <duration>` | N/A | Fixed interval that keeps its times when the scheduler restarts |
 
-The `@every` descriptor accepts any Go duration string: `s` (seconds), `m` (minutes), `h` (hours), and combinations such as `1h30m`.
+Both `@every` descriptors accept a Go duration string of at least one second: `s` (seconds), `m` (minutes), `h` (hours), and combinations such as `1h30m`. A scheduler can be set up to refuse schedules that run more often than a minimum interval.
+
+`@every` counts from the moment the scheduler loads the schedule, so a restart moves its times. `@every_aligned` counts from midnight UTC on January 1, 1970: `@every_aligned 10m` always runs at 0, 10, 20, 30, 40, and 50 minutes past the hour.
+
+## Several Schedules for One Job or Call
+
+A job or call can have more than one schedule. When two of them are due at the same moment, it runs once, and the run appears in the history of only one of them.
 
 ## Timezone Support
 
@@ -149,9 +174,12 @@ The timezone value must be a valid [IANA timezone name](https://en.wikipedia.org
 
 ### Daylight saving time
 
-The scheduler handles DST transitions automatically:
+The scheduler handles DST transitions automatically.
 
-- **Spring forward** (clocks skip an hour) — jobs scheduled during the skipped hour run at the same minute of the following hour: a 2:30 AM job runs at 3:30 AM.
-- **Fall back** (clocks repeat an hour) — jobs scheduled during the repeated hour run once, during the first occurrence.
+**Spring forward** (clocks skip an hour): a time in the skipped hour runs one hour later. A 2:30 AM job runs at 3:30 AM. If a schedule has several times in the skipped hour, they become one run, at the first of them: `*/30 2 * * *` runs once that day, at 3:00 AM. If the schedule also has a run at that later time, the job runs once then.
+
+**Fall back** (clocks repeat an hour): a time in the repeated hour runs once, the first time the clock shows it. A 1:30 AM job runs once. The exception is a schedule that also runs at the same minute of the hour before or after, which runs both times: `0 * * * *` runs at 1:00 AM twice, and `30 1,2 * * *` runs at 1:30 AM twice.
+
+`cf validate-schedule` warns about clock changes in the next 12 months that affect a schedule. It gives no warning when the hour field is `*`.
 
 To avoid surprises around DST transitions, schedule time-sensitive jobs outside the typical 1:00–3:00 AM transition window, or use a timezone that does not observe DST (e.g. `UTC`, `America/Phoenix`).
