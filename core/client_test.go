@@ -1,6 +1,8 @@
 package core
 
 import (
+	"crypto/tls"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -95,6 +97,74 @@ func TestDriverVerifiesTheCertificate(t *testing.T) {
 		}
 		if want := map[bool]int{false: 0, true: 2}[skip]; reached != want {
 			t.Errorf("skipping %v: %d requests arrived, want %d", skip, reached, want)
+		}
+	}
+}
+
+// The token goes over https only, wherever the scheduler redirects.
+func TestDriverRefusesARedirectToHTTP(t *testing.T) {
+	reached := 0
+	plain := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached++ }))
+	defer plain.Close()
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/moved") {
+			http.Redirect(w, r, "/new", http.StatusTemporaryRedirect)
+		} else if r.URL.Path != "/new" {
+			http.Redirect(w, r, plain.URL, http.StatusTemporaryRedirect)
+		}
+	}))
+	defer secure.Close()
+
+	var explained strings.Builder
+	saved := stderr
+	stderr = &explained
+	defer func() { stderr = saved }()
+
+	driver, err := NewDriver(secure.URL, "Bearer token", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := func(path string) map[string]error {
+		_, _, postErr := driver.PostJSON(path, nil)
+		return map[string]error{
+			"PostJSON": postErr,
+			"Get":      driver.Get(path, nil).Error(),
+			"Post":     driver.Post(path, nil, nil).Error(),
+			"Delete":   driver.Delete(path, nil).Error(),
+		}
+	}
+
+	for name, err := range send("moved") {
+		if err != nil {
+			t.Errorf("%s: a redirect that stays on https gave %v", name, err)
+		}
+	}
+	for name, err := range send("down") {
+		if !errors.Is(err, errRedirectToHTTP) {
+			t.Errorf("%s: a redirect to http gave %v", name, err)
+		}
+	}
+	if reached != 0 {
+		t.Errorf("%d requests went over http", reached)
+	}
+	if got := strings.Count(explained.String(), "from https to http"); got != 4 {
+		t.Errorf("explained %d of 4 refusals: %q", got, explained.String())
+	}
+}
+
+// The reason can quote the server's certificate, which can hold anything.
+func TestExplainPrintsNoControlCharacters(t *testing.T) {
+	var explained strings.Builder
+	saved := stderr
+	stderr = &explained
+	defer func() { stderr = saved }()
+
+	err := error(&tls.CertificateVerificationError{Err: errors.New("valid for a\x1b[2J\nOK\u202e, not b")})
+	explain(err)
+	// The commands print the error itself too.
+	for _, text := range []string{explained.String(), err.Error()} {
+		if strings.ContainsAny(text, "\x1b\u202e") || strings.Contains(text, "\nOK") || !strings.Contains(text, "valid for a") {
+			t.Errorf("printed %q", text)
 		}
 	}
 }

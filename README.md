@@ -15,7 +15,9 @@ make install
 
 ## Certificates
 
-The plugin verifies the certificate of the scheduler, which older versions did not. If a private CA signed that certificate, your machine has to trust that CA. The plugin skips the check only when you used `cf api` or `cf login` with `--skip-ssl-validation`.
+The plugin verifies the certificate of the scheduler, which older versions did not. If a private CA signed that certificate, your machine has to trust that CA. The plugin skips the check only when you used `cf api` or `cf login` with `--skip-ssl-validation`, which is for testing only: someone on the network can then take your password and token.
+
+The plugin does not follow a redirect from `https` to `http`, because your token would be sent without encryption.
 
 ## Extended Build Metadata
 
