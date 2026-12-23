@@ -85,6 +85,16 @@ func TestRenderParseError(t *testing.T) {
 	}
 }
 
+func TestRenderWithoutDescription(t *testing.T) {
+	a := &scheduler.ScheduleAnalysis{Expression: "60 * * * *",
+		Errors: []scheduler.Finding{{Code: "parse_error", Message: "minute: 60 is out of range"}}}
+	var b bytes.Buffer
+	renderAnalysis(&b, a, "", time.Time{})
+	if want := "minute: 60 is out of range\n\nExpression:    60 * * * *\n"; b.String() != want {
+		t.Errorf("got\n%s\nwant\n%s", b.String(), want)
+	}
+}
+
 func TestRenderStoredSchedule(t *testing.T) {
 	a := &scheduler.ScheduleAnalysis{ScheduleGUID: "s1", Enabled: ptr(false), Expression: "0 0 30 2 *",
 		Description: "at 00:00, on day 30 of the month, in February",

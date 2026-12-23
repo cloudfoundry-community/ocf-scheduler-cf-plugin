@@ -26,7 +26,9 @@ func renderAnalysis(w io.Writer, a *scheduler.ScheduleAnalysis, display string, 
 		label("Schedule", a.ScheduleGUID+" ("+state+")")
 	}
 	label("Expression", a.Expression)
-	label("Description", a.Description)
+	if a.Description != "" { // empty when the expression does not parse
+		label("Description", a.Description)
+	}
 	if a.DescriptionNote != "" {
 		label("Note", a.DescriptionNote)
 	}
