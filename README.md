@@ -13,6 +13,10 @@ cd ocf-sceduler-cf-plugin
 make install
 ```
 
+## Certificates
+
+The plugin verifies the certificate of the scheduler, which older versions did not. If a private CA signed that certificate, your machine has to trust that CA. The plugin skips the check only when you used `cf api` or `cf login` with `--skip-ssl-validation`.
+
 ## Extended Build Metadata
 
 The extended build metadata is available by executing the plugin itself.
