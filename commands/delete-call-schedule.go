@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/pflag"
 
@@ -23,13 +24,13 @@ func DeleteCallSchedule(services *core.Services, args []string) {
 
 	if len(args) != 3 {
 		fmt.Println("cf delete-call-schedule [OPTIONS] CALL-NAME SCHEDULE-GUID")
-		return
+		os.Exit(1)
 	}
 
 	space, err := core.MySpace(services)
 	if err != nil {
 		fmt.Println("Could not get current space.")
-		return
+		os.Exit(1)
 	}
 
 	name := args[1]
@@ -38,7 +39,7 @@ func DeleteCallSchedule(services *core.Services, args []string) {
 	call, err := client.CallNamed(services.Client, space, name)
 	if err != nil {
 		fmt.Printf("Could not find call named %s in space %s.\n", name, space.Name)
-		return
+		os.Exit(1)
 	}
 
 	if promptFlag && !forceFlag && !services.UI.ConfirmDelete("call schedule", name+" "+scheduleGUID) {
@@ -48,7 +49,7 @@ func DeleteCallSchedule(services *core.Services, args []string) {
 	err = client.DeleteCallSchedule(services.Client, call, scheduleGUID)
 	if err != nil {
 		fmt.Println("Could not delete schedule", scheduleGUID)
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("Schedule", scheduleGUID, "deleted.")

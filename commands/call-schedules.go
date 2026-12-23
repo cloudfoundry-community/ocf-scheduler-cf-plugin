@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	scheduler "github.com/cloudfoundry-community/ocf-scheduler/core"
 
@@ -13,7 +14,7 @@ import (
 func CallSchedules(services *core.Services, args []string) {
 	if err := callSchedules(services); err != nil {
 		fmt.Println("Error:", err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Println("OK")
@@ -57,9 +58,9 @@ func callSchedules(services *core.Services) error {
 		}
 
 		for _, call := range calls {
-			schedules, serr := client.ListCallSchedules(services.Client, call)
-			if serr != nil {
-				continue
+			schedules, err := client.ListCallSchedules(services.Client, call)
+			if err != nil {
+				return fmt.Errorf("Could not get the schedules of call %s: %w", call.Name, err)
 			}
 
 			if len(schedules) == 0 {

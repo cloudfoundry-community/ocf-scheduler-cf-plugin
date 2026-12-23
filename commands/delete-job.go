@@ -2,6 +2,7 @@ package commands
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/spf13/pflag"
 
@@ -23,13 +24,13 @@ func DeleteJob(services *core.Services, args []string) {
 
 	if len(args) != 2 {
 		fmt.Println("cf delete-job [OPTIONS] JOB-NAME")
-		return
+		os.Exit(1)
 	}
 
 	space, err := core.MySpace(services)
 	if err != nil {
 		fmt.Println("Could not get current space.")
-		return
+		os.Exit(1)
 	}
 
 	name := args[1]
@@ -37,7 +38,7 @@ func DeleteJob(services *core.Services, args []string) {
 	job, err := client.JobNamed(services.Client, space, name)
 	if err != nil {
 		fmt.Printf("Could not find job named %s in space %s.\n", name, space.Name)
-		return
+		os.Exit(1)
 	}
 
 	if promptFlag && !forceFlag && !services.UI.ConfirmDeleteWithAssociations("job", name) {
@@ -47,7 +48,7 @@ func DeleteJob(services *core.Services, args []string) {
 	err = client.DeleteJob(services.Client, job)
 	if err != nil {
 		fmt.Println("Could not delete job: " + err.Error())
-		return
+		os.Exit(1)
 	}
 
 	fmt.Printf(

@@ -213,6 +213,11 @@ func (c *OCFScheduler) GetMetadata() plugin.PluginMetadata {
 }
 
 func (c *OCFScheduler) Run(cliConnection plugin.CliConnection, args []string) {
+	// cf sends this before it uninstalls or replaces the plugin, and reports an
+	// error if the plugin fails. There is nothing to clean up.
+	if args[0] == "CLI-MESSAGE-UNINSTALL" {
+		return
+	}
 
 	i18n.T = func(translationID string, args ...any) string {
 		var buffer bytes.Buffer
@@ -248,26 +253,26 @@ func (c *OCFScheduler) Run(cliConnection plugin.CliConnection, args []string) {
 	scheduler, err := core.GetScheduler(cliConnection)
 	if err != nil {
 		fmt.Println(err)
-		return
+		os.Exit(1)
 	}
 
 	token, err := core.GetBearer(cliConnection)
 	if err != nil {
 		fmt.Println(err)
-		return
+		os.Exit(1)
 	}
 
 	// Follow what the user chose with cf api or cf login.
 	skipSSLValidation, err := cliConnection.IsSSLDisabled()
 	if err != nil {
 		fmt.Println("Could not tell whether to verify the certificate of the Scheduler API.")
-		return
+		os.Exit(1)
 	}
 
 	client, err := core.NewDriver(scheduler, token, skipSSLValidation)
 	if err != nil {
 		fmt.Println("Could not create a Scheduler API client.")
-		return
+		os.Exit(1)
 	}
 
 	services := &core.Services{CLI: cliConnection, Client: client, UI: ui}

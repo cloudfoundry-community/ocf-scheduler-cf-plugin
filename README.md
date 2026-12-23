@@ -19,6 +19,11 @@ The plugin verifies the certificate of the scheduler, which older versions did n
 
 The plugin does not follow a redirect from `https` to `http`, because your token would be sent without encryption.
 
+## Exit codes
+
+A command exits with 0 when it worked and with 1 when it failed, so a script can check it. Answering
+no when a delete asks for confirmation is not a failure.
+
 ## Extended Build Metadata
 
 The extended build metadata is available by executing the plugin itself.
