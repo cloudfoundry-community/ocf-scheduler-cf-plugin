@@ -6,10 +6,38 @@
 
 ## How to install
 
-Clone the repo, build the binary, and install the plugin:
+You need the [cf CLI](https://docs.cloudfoundry.org/cf-cli/install-go-cli.html), version 7 or later.
+
+1. Open the [latest release](https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/releases/latest) and find the file for your machine:
+
+   | Machine | File name ends in |
+   |---|---|
+   | Linux, Intel or AMD | `linux.amd64` |
+   | Linux, ARM | `linux.arm64` |
+   | Mac, Apple silicon | `darwin.arm64` |
+   | Mac, Intel | `darwin.amd64` |
+   | Windows | `windows.amd64.exe` |
+
+2. Copy the link of that file and install the plugin from it. Keep the quotes:
+   ```
+   cf install-plugin -f "<link>"
+   ```
+   `-f` skips the confirmation and replaces an older version of the plugin.
+
+3. Check the installed version:
+   ```
+   cf plugins --checksum
+   ```
+   The `OCFScheduler` line ends with the SHA-1 checksum of the installed file. It must match the `.sha1` file next to your file in the release.
+
+To update the plugin, do the same with a newer release. To remove it, run `cf uninstall-plugin OCFScheduler`.
+
+### Build from source
+
+This needs Go and GNU Make:
 ```
 git clone https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin
-cd ocf-sceduler-cf-plugin
+cd ocf-scheduler-cf-plugin
 make install
 ```
 
@@ -36,7 +64,7 @@ The extended build metadata is available by executing the plugin itself.
 
 ### GMake targets for pipelining
 
-Generate release artifacts in the ***releases*** directory.  Sha256 checksum files are
+Generate release artifacts in the ***releases*** directory.  SHA-1 checksum files (`.sha1`) are
 created for each artifact as well.
 ```
 gmake ci-release VERSION=<major.minor,patch> [SEMVER_PRERELEASE=<prerelease-metadata>] [SEMVER_BUILDMETA=<buid-metadata>]
