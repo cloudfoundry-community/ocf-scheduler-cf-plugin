@@ -8,7 +8,7 @@
 
 You need the [cf CLI](https://docs.cloudfoundry.org/cf-cli/install-go-cli.html), version 7 or later.
 
-1. Open the [latest release](https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/releases/latest) and find the file for your machine:
+1. Open the [latest release](https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin/releases/latest) and download the file for your machine:
 
    | Machine | File name ends in |
    |---|---|
@@ -18,17 +18,21 @@ You need the [cf CLI](https://docs.cloudfoundry.org/cf-cli/install-go-cli.html),
    | Mac, Intel | `darwin.amd64` |
    | Windows | `windows.amd64.exe` |
 
-2. Copy the link of that file and install the plugin from it. Keep the quotes:
+2. Compute the SHA-256 checksum of the downloaded file. It must match the `sha256:` value that the release page shows beside that file:
+
+   | System | Command |
+   |---|---|
+   | Linux | `sha256sum "<file>"` |
+   | macOS | `shasum -a 256 "<file>"` |
+   | Windows | `certutil -hashfile "<file>" SHA256` |
+
+3. Install the plugin from the file:
    ```
-   cf install-plugin -f "<link>"
+   cf install-plugin -f "<file>"
    ```
    `-f` skips the confirmation and replaces an older version of the plugin.
 
-3. Check the installed version:
-   ```
-   cf plugins --checksum
-   ```
-   The `OCFScheduler` line ends with the SHA-1 checksum of the installed file. It must match the `.sha1` file next to your file in the release.
+4. Check that `cf plugins` lists `OCFScheduler` with the version that you downloaded.
 
 To update the plugin, do the same with a newer release. To remove it, run `cf uninstall-plugin OCFScheduler`.
 
@@ -64,7 +68,7 @@ The extended build metadata is available by executing the plugin itself.
 
 ### GMake targets for pipelining
 
-Generate release artifacts in the ***releases*** directory.  SHA-1 checksum files (`.sha1`) are
+Generate release artifacts in the ***releases*** directory.  SHA-256 checksum files (`.sha256`) are
 created for each artifact as well.
 ```
 gmake ci-release VERSION=<major.minor,patch> [SEMVER_PRERELEASE=<prerelease-metadata>] [SEMVER_BUILDMETA=<buid-metadata>]
