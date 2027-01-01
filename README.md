@@ -68,8 +68,8 @@ The extended build metadata is available by executing the plugin itself.
 
 ### GMake targets for pipelining
 
-Generate release artifacts in the ***releases*** directory.  SHA-256 checksum files (`.sha256`) are
-created for each artifact as well.
+Generate release artifacts in the ***releases*** directory.  SHA-256 and SHA-1 checksum files
+(`.sha256` and `.sha1`) are created for each artifact as well. The cf CLI still needs the SHA-1.
 ```
 gmake ci-release VERSION=<major.minor,patch> [SEMVER_PRERELEASE=<prerelease-metadata>] [SEMVER_BUILDMETA=<buid-metadata>]
 ```

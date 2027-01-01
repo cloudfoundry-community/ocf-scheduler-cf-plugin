@@ -112,11 +112,16 @@ release-$(1)/$(2)-$(PROJECT): RELEASE_EXECUTABLE_BASE:=$(RELEASE_ROOT)/$(PROJECT
 
 release-$(1)/$(2)-$(PROJECT): RELEASE_EXECUTABLE:=$$(RELEASE_EXECUTABLE_BASE)$(if $(patsubst windows,,$(1)),,.exe)
 
+# The cf CLI checks plugins from a plugin repository by SHA-1 only, so the
+# .sha1 files stay until it supports SHA-256.
+release-$(1)/$(2)-$(PROJECT): RELEASE_EXECUTABLE_SHA1:=$$(RELEASE_EXECUTABLE_BASE).sha1
+
 release-$(1)/$(2)-$(PROJECT): RELEASE_EXECUTABLE_SHA256:=$$(RELEASE_EXECUTABLE_BASE).sha256
 
 release-$(1)/$(2)-$(PROJECT):
 	@echo "Building $$(PROJECT) version $$(RELEASE_VERSION) for $(1) $(2) ..."
 	@CGO_ENABLED=0 GOOS=$(1) GOARCH=$(2) go build -o $$(RELEASE_EXECUTABLE) $$(RELEASE_GO_LDFLAGS)
+	@openssl sha1 -r $$(RELEASE_EXECUTABLE) > $$(RELEASE_EXECUTABLE_SHA1)
 	@openssl sha256 -r $$(RELEASE_EXECUTABLE) > $$(RELEASE_EXECUTABLE_SHA256)
 endef
 
