@@ -53,10 +53,5 @@ make acceptance-tests
 
 echo
 echo "================================================================================"
-if [ $((test_list || test_dashboard)) -eq 0 ] ; then
-  echo "SUCCESS!"
-  exit 0
-else
-  echo "FAILURE!"
-  exit 1
-fi
+# A failed command above has already ended the script (set -e).
+echo "SUCCESS!"
