@@ -1,6 +1,6 @@
 module github.com/cloudfoundry-community/ocf-scheduler-cf-plugin
 
-go 1.27.0
+go 1.27.5
 
 require (
 	code.cloudfoundry.org/cli/v8 v8.19.1
@@ -8,8 +8,8 @@ require (
 	github.com/cloudfoundry-community/ocf-scheduler v1.0.4-0.20261003090526-2fd5122dfd3b
 	github.com/cloudfoundry/cf-test-helpers/v2 v2.15.0
 	github.com/ess/hype v1.1.5
-	github.com/onsi/ginkgo/v2 v2.40.1
-	github.com/onsi/gomega v1.47.3
+	github.com/onsi/ginkgo/v2 v2.41.2
+	github.com/onsi/gomega v1.47.8
 	github.com/spf13/pflag v1.1.0
 	golang.org/x/term v0.49.0
 	k8s.io/apimachinery v0.38.0
@@ -44,7 +44,7 @@ require (
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
+	github.com/google/pprof v0.0.0-20261230204839-d7239a2d8d7f // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/css v1.0.1 // indirect
 	github.com/jessevdk/go-flags v1.6.1 // indirect
