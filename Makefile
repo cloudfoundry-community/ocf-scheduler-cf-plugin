@@ -18,6 +18,10 @@ include mk/snippets/version.mk
 # snippets-pin. Provenance lives in mk/snippets/snippets.sha256.
 include mk/snippets/snippets.mk
 
+# Release notes: each pull request adds one file with 'make changelog-new', and
+# 'make changelog-assemble' prints them all as the notes for the next release.
+include mk/snippets/changelog.mk
+
 # Artifact names carry major.minor.patch[-prerelease] only. No tag prefix, and
 # build metadata stays out: the +os.arch segment already occupies that slot,
 # and SEMVER_BUILDMETA is appended after it by the release rule below.
