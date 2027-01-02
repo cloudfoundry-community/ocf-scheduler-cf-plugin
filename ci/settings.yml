@@ -2,8 +2,9 @@
 meta:
   name:    ocf-scheduler-cf-plugin
   release: OCF Scheduler CF Plugin
-  target:  pipes/cloudfoundry-community
-  url:     https://pipes.scalecf.net
+  target:  pipes-fivetwenty/cloudfoundry-community
+  url:     https://pipes.fivetwenty.io
+  team:    cloudfoundry-community
 
   initial_version: 1.0.0
 
