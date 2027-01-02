@@ -27,6 +27,8 @@ SECURITY_SCANS := govulncheck trivy gitleaks
 # Without this trivy only prints what it finds.
 export TRIVY_EXIT_CODE := 1
 include mk/snippets/security.mk
+# It compiles the code, so it needs the generated file.
+govulncheck: generate
 
 # Artifact names carry major.minor.patch[-prerelease] only. No tag prefix, and
 # build metadata stays out: the +os.arch segment already occupies that slot,
