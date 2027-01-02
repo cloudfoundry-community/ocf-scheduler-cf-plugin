@@ -40,6 +40,9 @@ RELEASE_ROOT="${RELEASE_ROOT:-releases}"
 
 make clean ci-release VERSION="$VERSION" RELEASE_ROOT="$RELEASE_ROOT"
 cd "$RELEASE_ROOT"
+# Fails when a checksum is wrong or names a path that users do not have.
+sha1sum -c ./*.sha1
+sha256sum -c ./*.sha256
 tar -zcvf "$BUILD_ROOT/${APP_NAME}-${VERSION}.tar.gz" "$APP_NAME"-*
 
 echo
