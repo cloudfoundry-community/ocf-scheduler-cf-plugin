@@ -21,12 +21,7 @@ bail() {
 	echo >&2 "$*  Did you misconfigure Concourse?"
 	exit 2
 }
-test -n "${APP_NAME:-}" || bail "GIT_CI must be set to the path of the git repo containing the CI assets."
-test -n "${CF_API:-}"   || bail "CF_API must be set to the path of the git repo containing the CI assets."
-test -n "${CF_USER:-}"  || bail "CF_USER must be set to the path of the git repo containing the CI assets."
-test -n "${CF_PASS:-}"  || bail "CF_PASS must be set to the path of the git repo containing the CI assets."
-test -n "${CF_ORG:-}"   || bail "CF_ORG must be set to the path of the git repo containing the CI assets."
-test -n "${CF_SPACE:-}" || bail "CF_SPACE must be set to the path of the git repo containing the CI assets."
+test -n "${APP_NAME:-}" || bail "APP_NAME must be set to the name of this package."
 
 test -f "${VERSION_FROM}"     || bail "Version file (${VERSION_FROM}) not found."
 VERSION=$(cat "${VERSION_FROM}")
@@ -35,21 +30,15 @@ test -n "${VERSION}"          || bail "Version file (${VERSION_FROM}) was empty.
 # Enter repository path - everything is done in that context
 cd "${REPO_ROOT}"
 
-header "Connecting to Cloud Foundry"
-cf api "${CF_API}" --skip-ssl-validation
-cf auth "${CF_USER}" "${CF_PASS}"
-cf create-org "${CF_ORG}"
-cf create-space -o "${CF_ORG}" "${CF_SPACE}"
-cf target -o "${CF_ORG}" -s "${CF_SPACE}"
-
 header "Installing ${APP_NAME} v${VERSION}"
 # make install builds from source and installs that build, so the Makefile
 # targets are tested too. VERSION ties it to the pipeline's version rather
 # than the nearest tag; build marks it as a dev prerelease.
 make install VERSION="${VERSION}"
 
-header "Performing Acceptance Tests"
-make acceptance-tests
+# The acceptance tests need a Cloud Foundry with a scheduler: ci/acceptance.yml
+header "Performing Unit Tests"
+make unit-tests
 
 echo
 echo "================================================================================"
