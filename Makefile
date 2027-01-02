@@ -42,7 +42,7 @@ GO_LDFLAGS = -X '$(GOMODULECMD).SemVerMajor=$($(_HIDE)SEMVER_MAJOR)' \
 
 # GMake rules generally used for local development
 
-.PHONY: generate build clean install acceptance-tests
+.PHONY: generate build clean install unit-tests acceptance-tests
 
 generate:
 	go generate ./...
@@ -62,6 +62,11 @@ clean:
 install: build
 	cf install-plugin $(DEV_TEST_BUILD) -f || echo "WARNING: cf install-plugin failed (exit $$?); continuing" >&2
 
+# The tests that need no Cloud Foundry.
+unit-tests:
+	go test $$(go list ./... | grep -v /acceptance)
+
+# Pushes an app and creates jobs and calls in the targeted Cloud Foundry space.
 acceptance-tests:
 	go test -timeout 600s ./...
 
