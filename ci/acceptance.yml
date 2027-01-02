@@ -1,0 +1,37 @@
+---
+# The acceptance tests, started by hand, for a Concourse that can reach a Cloud
+# Foundry with a scheduler. It is separate from the release pipeline:
+#
+#   fly -t <target> set-pipeline -p ocf-scheduler-cf-plugin-acceptance -c ci/acceptance.yml
+#   fly -t <target> trigger-job -j ocf-scheduler-cf-plugin-acceptance/acceptance -w
+resources:
+- name: git
+  type: git
+  source:
+    uri: https://github.com/cloudfoundry-community/ocf-scheduler-cf-plugin.git
+    branch: develop
+
+jobs:
+- name: acceptance
+  serial: true
+  plan:
+  - get: git
+  - task: acceptance
+    config:
+      platform: linux
+      image_resource:
+        type: registry-image
+        source:
+          repository: registry.ops.scalecf.net/genesis-community/concourse-go
+          tag: latest
+      inputs:
+      - name: git
+      params:
+        CF_API: ((cloud-foundry.url))
+        CF_USERNAME: ((cloud-foundry.username))
+        CF_PASSWORD: ((cloud-foundry.password))
+        CF_CA_CERT: ((cloud-foundry.ca))
+        CF_ORG: ((cloud-foundry.org))
+        CF_SPACE: ((cloud-foundry.space))
+      run:
+        path: git/ci/scripts/acceptance
