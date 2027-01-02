@@ -7,3 +7,4 @@
 /releases/**
 cron_expression_styles.go
 /render-cron-help
+/bin
