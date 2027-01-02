@@ -22,6 +22,10 @@ include mk/snippets/snippets.mk
 # 'make changelog-assemble' prints them all as the notes for the next release.
 include mk/snippets/changelog.mk
 
+# 'make security' runs these scanners. gosec is a target of its own: 'make gosec'.
+SECURITY_SCANS := govulncheck trivy gitleaks
+include mk/snippets/security.mk
+
 # Artifact names carry major.minor.patch[-prerelease] only. No tag prefix, and
 # build metadata stays out: the +os.arch segment already occupies that slot,
 # and SEMVER_BUILDMETA is appended after it by the release rule below.
@@ -61,6 +65,10 @@ clean:
 
 install: build
 	cf install-plugin $(DEV_TEST_BUILD) -f || echo "WARNING: cf install-plugin failed (exit $$?); continuing" >&2
+
+# vet needs the generated file too.
+vet: generate
+	go vet ./...
 
 # The tests that need no Cloud Foundry.
 unit-tests:
